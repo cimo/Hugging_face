@@ -66,6 +66,8 @@ class HuggingFaceUpload:
                 repositoryId = f"{self.author}/{directoryList[a]}"
                 remoteFileObject = {}
 
+                self.api.create_repo(repo_id=repositoryId, repo_type="model", exist_ok=True)
+
                 for entry in self.api.list_repo_tree(repo_id=repositoryId, repo_type="model", recursive=True):
                     if isinstance(entry, RepoFile):
                         remoteFileObject[entry.path] = entry
