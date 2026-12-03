@@ -1,4 +1,4 @@
-# HuggingFace
+# Hugging face
 Tool for managing models on Hugging Face.
 
 ## Usage
