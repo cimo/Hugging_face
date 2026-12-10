@@ -58,6 +58,9 @@ class HuggingFaceUpload:
         return False
 
     def execute(self):
+        uploadList = []
+        isOld = False
+
         directoryList = sorted(os.listdir(self.pathModel))
 
         for a in range(len(directoryList)):
@@ -68,7 +71,7 @@ class HuggingFaceUpload:
 
                 self.api.create_repo(repo_id=repositoryId, repo_type="model", exist_ok=True)
 
-                for entry in self.api.list_repo_tree(repo_id=repositoryId, repo_type="model", recursive=True):
+                for entry in self.api.list_repo_tree(repo_id=repositoryId, repo_type="model", recursive=True, expand=True):
                     if isinstance(entry, RepoFile):
                         remoteFileObject[entry.path] = entry
 
@@ -81,15 +84,26 @@ class HuggingFaceUpload:
                         pathRelative = os.path.relpath(pathFile, pathRepository)
 
                         if self._uploadCheck(pathFile, pathRelative, remoteFileObject) == True:
-                            print(f"Upload {repositoryId}: {pathRelative}")
+                            if pathRelative in remoteFileObject and os.path.getmtime(pathFile) < remoteFileObject[pathRelative].last_commit["date"].timestamp():
+                                isOld = True
 
-                            self.api.upload_file(
-                                path_or_fileobj=pathFile,
-                                path_in_repo=pathRelative,
-                                repo_id=repositoryId,
-                                repo_type="model",
-                                commit_message="update"
-                            )
+                            uploadList.append({"pathFile": pathFile, "pathRelative": pathRelative, "repositoryId": repositoryId})
+
+        if isOld == True:
+            print("Local model older than remote, execute the download first.")
+
+            return
+
+        for a in range(len(uploadList)):
+            print(f"Upload {uploadList[a]['repositoryId']}: {uploadList[a]['pathRelative']}")
+
+            self.api.upload_file(
+                path_or_fileobj=uploadList[a]["pathFile"],
+                path_in_repo=uploadList[a]["pathRelative"],
+                repo_id=uploadList[a]["repositoryId"],
+                repo_type="model",
+                commit_message="update"
+            )
 
         print("Upload completed.")
 
